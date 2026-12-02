@@ -1,32 +1,22 @@
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import Navbar from "./components/Navbar";
-import Register from "./pages/Register";
-import "./styles/theme.css";
+import React from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Profile from "./pages/profile";
 
-function AppContent() {
-  const location = useLocation();
-  const isProfilePage =
-    location.pathname === "/" || location.pathname.toLowerCase() === "/profile";
-
-  return (
-    <>
-      {!isProfilePage && <Navbar />}
-      <Routes>
-        <Route path="/" element={<Profile />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-      </Routes>
-    </>
-  );
-}
-
-export default function App() {
+function App() {
   return (
     <BrowserRouter>
-      <AppContent />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/seller/:sellerKey" element={<Profile isExternalSeller />} />
+      </Routes>
     </BrowserRouter>
   );
 }
+
+export default App;

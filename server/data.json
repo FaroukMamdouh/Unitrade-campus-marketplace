@@ -1,0 +1,47 @@
+{
+  "users": [
+    {
+      "id": "1796169684273",
+      "fullName": "farouk",
+      "name": "farouk",
+      "username": "mohamerthjk",
+      "email": "mohamerthjk@gmail.com",
+      "password": "Aa54@890",
+      "faculty": "لم يتم تحديد الكلية بعد",
+      "memberSince": "2026",
+      "avatar": ""
+    }
+  ],
+  "products": [
+    {
+      "_id": "1796169701694",
+      "id": "1796169701694",
+      "title": "watch1",
+      "price": "750 EGP",
+      "condition": "حالة جيدة",
+      "description": "",
+      "category": "other",
+      "ownerEmail": "mohamerthjk@gmail.com",
+      "ownerName": "farouk",
+      "ownerFaculty": "طالب جامعي",
+      "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80",
+      "createdAt": "2026-12-02T00:01:41.694Z"
+    },
+    {
+      "_id": "1796169448671",
+      "id": "1796169448671",
+      "title": "watch",
+      "price": "750 EGP",
+      "condition": "حالة جيدة",
+      "description": "ddddd",
+      "category": "other",
+      "ownerEmail": "guest",
+      "ownerName": "farouk",
+      "ownerFaculty": "طالب جامعي",
+      "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80",
+      "createdAt": "2026-12-01T23:57:28.671Z"
+    }
+  ],
+  "reviews": [],
+  "resetCodes": {}
+}

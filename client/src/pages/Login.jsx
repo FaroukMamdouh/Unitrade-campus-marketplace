@@ -106,7 +106,7 @@ export default function Login() {
       const res = await fetch(`${API_AUTH}/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: identifier }),
+        body: JSON.stringify({ email: identifier })
       });
       const data = await res.json();
 
@@ -126,7 +126,7 @@ export default function Login() {
         setSentCode(code);
         setResetStep("verify");
         setRecoveryMsg(
-          `رمز التحقق التجريبي: ${code} (أدخله بالأسفل لتعيين كلمة مرور جديدة).`
+          `رمز التحقق التجريبي: ${code} — أدخله بالأسفل لتعيين كلمة مرور جديدة.`
         );
       } else {
         setRecoveryErr(data.message || "الحساب غير موجود.");
@@ -138,7 +138,7 @@ export default function Login() {
         setSentCode(code);
         setResetStep("verify");
         setRecoveryMsg(
-          `رمز التحقق التجريبي: ${code} (أدخله بالأسفل لتعيين كلمة مرور جديدة).`
+          `رمز التحقق التجريبي: ${code} — أدخله بالأسفل لتعيين كلمة مرور جديدة.`
         );
       } else {
         setRecoveryErr("لم يتم العثور على حساب مطابق.");
@@ -159,10 +159,12 @@ export default function Login() {
       setRecoveryErr("من فضلك أدخل رمز التحقق المكون من 6 أرقام.");
       return;
     }
+
     if (code !== sentCode) {
       setRecoveryErr("رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.");
       return;
     }
+
     if (newPassword.length < 6) {
       setRecoveryErr("يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل.");
       return;
@@ -177,8 +179,8 @@ export default function Login() {
         body: JSON.stringify({
           email: identifier,
           code,
-          newPassword,
-        }),
+          newPassword
+        })
       });
       const data = await res.json();
       if (res.ok) {
@@ -230,7 +232,9 @@ export default function Login() {
       // ignore
     }
 
-    setRecoveryMsg("تم التحقق بنجاح! تم تحديث كلمة المرور، يمكنك تسجيل الدخول الآن.");
+    setRecoveryMsg(
+      "تم التحقق بنجاح! تم تحديث كلمة المرور، يمكنك تسجيل الدخول الآن."
+    );
     setEmail(user.username || user.email || identifier);
     setPassword(newPassword);
     setRecoveryLoading(false);
@@ -271,22 +275,24 @@ export default function Login() {
     if (hasError) return;
 
     setLoading(true);
+
     try {
       const response = await fetch(`${API_AUTH}/login`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           email: trimmedEmail,
-          password,
-        }),
+          password
+        })
       });
 
       const data = await response.json();
-
       if (!response.ok) {
-        setPasswordError(data.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+        setPasswordError(
+          data.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+        );
         setLoading(false);
         return;
       }
@@ -304,7 +310,6 @@ export default function Login() {
 
       setSuccess(data.message || "تم تسجيل الدخول بنجاح!");
       setLoading(false);
-
       setTimeout(() => {
         window.location.href = "/profile";
       }, 800);
@@ -313,13 +318,13 @@ export default function Login() {
       if (found && (!found.user.password || found.user.password === password)) {
         const sessionUser = {
           ...found.user,
-          username: found.user.username || found.user.fullName || trimmedEmail,
+          username: found.user.username || found.user.fullName || trimmedEmail
         };
         localStorage.setItem("unitrade_user", JSON.stringify(sessionUser));
         if (keepLoggedIn) {
           localStorage.setItem("unitrade_keep_logged_in", "true");
         }
-        setSuccess("تم تسجيل الدخول بنجاح (جلسة محلية)!");
+        setSuccess("تم تسجيل الدخول بنجاح (جلسة محلية).");
         setLoading(false);
         setTimeout(() => {
           window.location.href = "/profile";
@@ -407,12 +412,12 @@ export default function Login() {
           style={{
             position: "fixed",
             inset: 0,
-            backgroundColor: "rgba(15, 23, 42, 0.55)",
             display: "flex",
+            backgroundColor: "rgba(15, 23, 42, 0.55)",
             alignItems: "center",
             justifyContent: "center",
             padding: "16px",
-            zIndex: 1000,
+            zIndex: 1000
           }}
           onClick={closeResetModal}
         >
@@ -426,19 +431,19 @@ export default function Login() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "12px",
+                marginBottom: "12px"
               }}
             >
               <h3 style={{ margin: 0 }}>إعادة تعيين كلمة المرور</h3>
               <button
                 type="button"
-                onClick={closeResetModal}
                 style={{
                   background: "none",
                   border: "none",
                   fontSize: "1.2rem",
-                  cursor: "pointer",
+                  cursor: "pointer"
                 }}
+                onClick={closeResetModal}
               >
                 ✕
               </button>
@@ -453,9 +458,9 @@ export default function Login() {
                   <label>البريد الإلكتروني أو اسم المستخدم المسجل</label>
                   <input
                     type="text"
-                    placeholder="أدخل بريدك الإلكتروني أو اسم المستخدم"
                     value={recoveryInput}
                     onChange={(e) => setRecoveryInput(e.target.value)}
+                    placeholder="أدخل بريدك الإلكتروني أو اسم المستخدم"
                   />
                 </div>
                 <button
@@ -472,28 +477,28 @@ export default function Login() {
                   <label>رمز التحقق (6 أرقام)</label>
                   <input
                     type="text"
-                    placeholder="أدخل الرمز المكون من 6 أرقام"
                     value={enteredCode}
                     onChange={(e) => setEnteredCode(e.target.value)}
+                    placeholder="أدخل الرمز المكون من 6 أرقام"
                   />
                 </div>
-
                 <div className="form-group">
                   <label>كلمة المرور الجديدة</label>
                   <input
                     type="password"
-                    placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)"
                   />
                 </div>
-
                 <button
                   type="submit"
                   className="login-btn"
                   disabled={recoveryLoading}
                 >
-                  {recoveryLoading ? "جاري التحديث..." : "تأكيد وتحديث كلمة المرور"}
+                  {recoveryLoading
+                    ? "جاري التحديث..."
+                    : "تأكيد وتحديث كلمة المرور"}
                 </button>
               </form>
             )}
