@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "../styles/theme.css";
+import "./theme.css";
 
 const API_BASE = "http://localhost:5000/api";
 
@@ -20,13 +19,13 @@ const INITIAL_PRODUCTS = [
     id: "sample-1",
     title: "كتاب Introduction to Algorithms",
     price: "650 EGP",
-    condition: "حالة ممتازة",
     category: "books",
-    ownerName: "أحمد حسن",
     ownerEmail: "ahmed.hassan@sci.asu.edu.eg",
+    condition: "حالة ممتازة",
+    ownerName: "أحمد حسن",
     ownerFaculty: "كلية العلوم - رياضيات وعلوم حاسب",
     description:
-      "النسخة الثالثة بحالة ممتازة جدًا، لا يوجد به أي كتابة أو تظليل، مناسب لمادة الخوارزميات.",
+      "النسخة الثالثة بحالة ممتازة جداً، لا يوجد به أي كتابة أو تظليل، مناسب لمادة الخوارزميات.",
     image:
       "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&q=80"
   },
@@ -35,8 +34,8 @@ const INITIAL_PRODUCTS = [
     title: "آلة حاسبة علمية Casio fx-991EX",
     price: "900 EGP",
     condition: "حالة جيدة",
-    category: "electronics",
     ownerName: "مريم علي",
+    category: "electronics",
     ownerEmail: "mariam.ali@sci.asu.edu.eg",
     ownerFaculty: "كلية العلوم",
     description:
@@ -48,8 +47,8 @@ const INITIAL_PRODUCTS = [
     id: "sample-3",
     title: "لابتوب دراسي حالة ممتازة",
     price: "12500 EGP",
-    condition: "حالة ممتازة",
     category: "electronics",
+    condition: "حالة ممتازة",
     ownerName: "كريم محمود",
     ownerEmail: "karim.mahmoud@sci.asu.edu.eg",
     ownerFaculty: "كلية الحاسبات والمعلومات",
@@ -83,7 +82,8 @@ function getSellerKey(productOrSeller) {
 
 function normalizeUser(raw) {
   if (!raw || typeof raw !== "object") return DEFAULT_USER;
-  const source = raw.user && typeof raw.user === "object" ? raw.user : raw;
+  const source =
+    raw.user && typeof raw.user === "object" ? raw.user : raw;
   return {
     ...DEFAULT_USER,
     ...source,
@@ -122,7 +122,10 @@ export default function Home() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeSeller, setActiveSeller] = useState(null);
   const [chatInput, setChatInput] = useState("");
-  const [sellerReviewForm, setSellerReviewForm] = useState({ stars: "5", comment: "" });
+  const [sellerReviewForm, setSellerReviewForm] = useState({
+    stars: "5",
+    comment: ""
+  });
   const [activeSellerReviews, setActiveSellerReviews] = useState([]);
 
   const [chatThreads, setChatThreads] = useState(() => {
@@ -149,12 +152,15 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-
     fetch(`${API_BASE}/products`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("API error"))))
+      .then((res) =>
+        res.ok ? res.json() : Promise.reject(new Error("API error"))
+      )
       .then((apiProducts) => {
         if (!active || !Array.isArray(apiProducts)) return;
-        const apiIds = new Set(apiProducts.map((p) => String(getProductId(p))));
+        const apiIds = new Set(
+          apiProducts.map((p) => String(getProductId(p)))
+        );
         const nonDuplicateSamples = INITIAL_PRODUCTS.filter(
           (s) => !apiIds.has(String(getProductId(s)))
         );
@@ -184,12 +190,17 @@ export default function Home() {
     setActiveSellerReviews(localList);
 
     fetch(`${API_BASE}/reviews?targetKey=${encodeURIComponent(key)}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("API error"))))
+      .then((res) =>
+        res.ok ? res.json() : Promise.reject(new Error("API error"))
+      )
       .then((dbList) => {
         if (!active || !Array.isArray(dbList)) return;
         setActiveSellerReviews(dbList);
         try {
-          localStorage.setItem(`unitrade_reviews_${key}`, JSON.stringify(dbList));
+          localStorage.setItem(
+            `unitrade_reviews_${key}`,
+            JSON.stringify(dbList)
+          );
         } catch {}
       })
       .catch(() => {});
@@ -227,7 +238,9 @@ export default function Home() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const currentUserKey = (user.email || user.fullName || "").trim().toLowerCase();
+  const currentUserKey = (user.email || user.fullName || "")
+    .trim()
+    .toLowerCase();
 
   const isOwnSeller = (sellerObj) => {
     if (!sellerObj || !currentUserKey) return false;
@@ -237,7 +250,9 @@ export default function Home() {
   const toggleWishlist = (product) => {
     const targetId = String(getProductId(product));
     setWishlist((prev) => {
-      const exists = prev.some((item) => String(getProductId(item)) === targetId);
+      const exists = prev.some(
+        (item) => String(getProductId(item)) === targetId
+      );
       if (exists) {
         return prev.filter((item) => String(getProductId(item)) !== targetId);
       }
@@ -292,7 +307,7 @@ export default function Home() {
     setSelectedProduct(product);
     setActiveSeller(sellerInfo);
     setChatInput(
-      `مرحبًا ${sellerInfo.name}، مهتم بإعلان "${product.title}" (${product.price})، هل متاح؟`
+      `مرحباً ${sellerInfo.name}، مهتم بإعلان "${product.title}" (${product.price})، هل متاح؟`
     );
     setModalView("chat");
   };
@@ -333,7 +348,9 @@ export default function Home() {
       const existingSellerMsgs = JSON.parse(
         localStorage.getItem(sellerInboxKey) || "[]"
       );
-      const safeList = Array.isArray(existingSellerMsgs) ? existingSellerMsgs : [];
+      const safeList = Array.isArray(existingSellerMsgs)
+        ? existingSellerMsgs
+        : [];
       localStorage.setItem(
         sellerInboxKey,
         JSON.stringify([
@@ -354,7 +371,11 @@ export default function Home() {
 
   const handleAddSellerReview = async (e) => {
     e.preventDefault();
-    if (!activeSeller || isOwnSeller(activeSeller) || !sellerReviewForm.comment.trim()) {
+    if (
+      !activeSeller ||
+      isOwnSeller(activeSeller) ||
+      !sellerReviewForm.comment.trim()
+    ) {
       return;
     }
 
@@ -362,7 +383,6 @@ export default function Home() {
       5,
       Math.max(1, Number(sellerReviewForm.stars) || 5)
     );
-
     const payload = {
       targetKey: activeSeller.key,
       author: user.fullName || "طالب UniTrade",
@@ -434,7 +454,7 @@ export default function Home() {
       <header className="ut-navbar">
         <div className="ut-nav-right">
           <Link to="/" className="ut-brand">
-            <span className="ut-brand-icon">🎓</span>
+            <span className="ut-brand-icon"></span>
             <span>UniTrade</span>
           </Link>
           <nav className="ut-nav-links">
@@ -461,7 +481,7 @@ export default function Home() {
                 color: showWishlistOnly ? "#ffffff" : "#1e3a8a"
               }}
             >
-              ♥ المفضلة ({wishlist.length})
+              المفضلة ({wishlist.length})
             </button>
           </nav>
         </div>
@@ -470,16 +490,20 @@ export default function Home() {
           <div className="ut-search-box">
             <input
               type="text"
-              placeholder="ابحث عن كتب، أدوات..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ابحث عن كتب، أدوات..."
             />
-            <span className="ut-search-icon">🔍</span>
+            <span className="ut-search-icon"></span>
           </div>
 
           <div className="ut-profile-dropdown-wrap" ref={dropdownRef}>
             <div className="ut-profile-trigger">
-              <Link to="/profile" className="ut-mini-avatar" title="الملف الشخصي">
+              <Link
+                to="/profile"
+                className="ut-mini-avatar"
+                title="الملف الشخصي"
+              >
                 {user.avatar ? (
                   <img
                     src={user.avatar}
@@ -503,6 +527,7 @@ export default function Home() {
                   </span>
                 )}
               </Link>
+
               <button
                 type="button"
                 className={`ut-arrow-login-btn ${isMenuOpen ? "open" : ""}`}
@@ -510,7 +535,7 @@ export default function Home() {
                 aria-expanded={isMenuOpen}
                 aria-label="قائمة الحساب"
               >
-                ⌄
+                ▾
               </button>
             </div>
 
@@ -525,21 +550,21 @@ export default function Home() {
                   className="ut-dropdown-item"
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  👤 الملف الشخصي
+                  الملف الشخصي
                 </Link>
                 <Link
                   to="/login"
                   className="ut-dropdown-item"
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  🔑 تسجيل الدخول (Login)
+                  تسجيل الدخول (Login)
                 </Link>
                 <Link
                   to="/register"
                   className="ut-dropdown-item"
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  📝 إنشاء حساب جديد
+                  إنشاء حساب جديد
                 </Link>
                 <hr className="ut-dropdown-divider" />
                 <button
@@ -547,7 +572,7 @@ export default function Home() {
                   className="ut-dropdown-item ut-dropdown-logout"
                   onClick={handleLogout}
                 >
-                  🚪 تسجيل الخروج
+                  تسجيل الخروج
                 </button>
               </div>
             )}
@@ -572,13 +597,27 @@ export default function Home() {
                 <h2 style={{ margin: 0, color: "#0f172a" }}>
                   {showWishlistOnly ? "قائمة المفضلة" : "سوق الطلاب UniTrade"}
                 </h2>
-                <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "0.95rem" }}>
+                <p
+                  style={{
+                    margin: "4px 0 0",
+                    color: "#64748b",
+                    fontSize: "0.95rem"
+                  }}
+                >
                   {showWishlistOnly
-                    ? "المنتجات اللي حفظتيها في المفضلة."
+                    ? "المنتجات التي حفظتها في المفضلة."
                     : "اضغط على أي إعلان لعرض تفاصيله، أو على اسم البائع لرؤية بروفايله وتقييمه أو بدء شات."}
                 </p>
               </div>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "8px",
+                  alignItems: "center",
+                  flexWrap: "wrap"
+                }}
+              >
                 {showWishlistOnly && (
                   <button
                     type="button"
@@ -588,7 +627,11 @@ export default function Home() {
                     عرض كل المنتجات
                   </button>
                 )}
-                <Link to="/profile" className="ut-add-btn" style={{ textDecoration: "none" }}>
+                <Link
+                  to="/profile"
+                  className="ut-add-btn"
+                  style={{ textDecoration: "none" }}
+                >
                   + إدارة إعلاناتي
                 </Link>
               </div>
@@ -605,7 +648,11 @@ export default function Home() {
                   <button
                     key={cat.key}
                     type="button"
-                    className={selectedCategory === cat.key ? "ut-add-btn" : "ut-btn-edit"}
+                    className={
+                      selectedCategory === cat.key
+                        ? "ut-add-btn"
+                        : "ut-btn-edit"
+                    }
                     onClick={() => setSelectedCategory(cat.key)}
                   >
                     {cat.label}
@@ -640,6 +687,7 @@ export default function Home() {
                           }}
                         />
                       </div>
+
                       <h3 className="ut-product-title">{item.title}</h3>
                       <p className="ut-product-price">{item.price}</p>
                       <p
@@ -652,7 +700,7 @@ export default function Home() {
                         {item.condition || "حالة جيدة"}
                         {item.ownerName ? (
                           <>
-                            {" • "}
+                            {" "}
                             <span
                               style={{
                                 color: "#2563eb",
@@ -666,6 +714,7 @@ export default function Home() {
                           </>
                         ) : null}
                       </p>
+
                       <div
                         className="ut-product-actions"
                         onClick={(e) => e.stopPropagation()}
@@ -682,8 +731,7 @@ export default function Home() {
                           className={saved ? "ut-add-btn" : "ut-btn-edit"}
                           onClick={() => toggleWishlist(item)}
                         >
-
-  {saved ? "♥ في المفضلة" : "♡ المفضلة"}
+                          {saved ? "في المفضلة" : "المفضلة"}
                         </button>
                       </div>
                     </article>
@@ -691,9 +739,15 @@ export default function Home() {
                 })}
               </div>
             ) : (
-              <div style={{ textAlign: "center", padding: "36px 16px", color: "#64748b" }}>
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "36px 16px",
+                  color: "#64748b"
+                }}
+              >
                 {showWishlistOnly
-                  ? "قائمة المفضلة فاضية حالياً."
+                  ? "قائمة المفضلة فارغة حالياً."
                   : "لا توجد إعلانات مطابقة للبحث أو الفئة المختارة."}
               </div>
             )}
@@ -718,8 +772,8 @@ export default function Home() {
           <div
             style={{
               backgroundColor: "#ffffff",
-              borderRadius: "16px",
               width: "100%",
+              borderRadius: "16px",
               maxWidth: "560px",
               padding: "24px",
               boxShadow: "0 20px 45px rgba(0, 0, 0, 0.25)",
@@ -747,13 +801,13 @@ export default function Home() {
                     onClick={() => setModalView("details")}
                     style={{ padding: "4px 10px", fontSize: "0.85rem" }}
                   >
-                    ← رجوع للتفاصيل
+                    رجوع للتفاصيل
                   </button>
                 )}
                 <h3 style={{ margin: 0, color: "#0f172a" }}>
                   {modalView === "details" && "تفاصيل الإعلان"}
-                  {modalView === "seller" && `بروفايل البائع: ${activeSeller?.name}`}
-                  {modalView === "chat" && `محادثة مع ${activeSeller?.name}`}
+                  {modalView === "seller" && `بروفايل البائع ${activeSeller?.name || ""}`}
+                  {modalView === "chat" && `محادثة مع ${activeSeller?.name || ""}`}
                 </h3>
               </div>
 
@@ -767,6 +821,7 @@ export default function Home() {
                   cursor: "pointer",
                   color: "#64748b"
                 }}
+                aria-label="إغلاق"
               >
                 ✕
               </button>
@@ -831,7 +886,13 @@ export default function Home() {
                     marginBottom: "16px"
                   }}
                 >
-                  <div style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: "6px" }}>
+                  <div
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "#64748b",
+                      marginBottom: "6px"
+                    }}
+                  >
                     بيانات الناشر (اضغط على الاسم لعرض بروفايله وتقييمه)
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -868,12 +929,13 @@ export default function Home() {
                         {activeSeller?.name}
                       </button>
                       <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
-                        {activeSeller?.email} • الحالة:{" "}
+                        {activeSeller?.email} — الحالة:{" "}
                         {selectedProduct.condition || "حالة جيدة"}
                       </div>
                     </div>
                   </div>
                 </div>
+
                 <div
                   style={{
                     display: "flex",
@@ -884,10 +946,12 @@ export default function Home() {
                 >
                   <button
                     type="button"
-                    className={isInWishlist(selectedProduct) ? "ut-add-btn" : "ut-btn-edit"}
+                    className={
+                      isInWishlist(selectedProduct) ? "ut-add-btn" : "ut-btn-edit"
+                    }
                     onClick={() => toggleWishlist(selectedProduct)}
                   >
-                    {isInWishlist(selectedProduct) ? "♥ في المفضلة" : "♡ أضف للمفضلة"}
+                    {isInWishlist(selectedProduct) ? "في المفضلة" : "أضف للمفضلة"}
                   </button>
 
                   {isOwnSeller(activeSeller) ? (
@@ -904,7 +968,7 @@ export default function Home() {
                       className="ut-add-btn"
                       onClick={() => handleOpenChat(selectedProduct)}
                     >
-                      💬 فتح الشات مع البائع
+                      فتح الشات مع البائع
                     </button>
                   )}
                 </div>
@@ -945,14 +1009,21 @@ export default function Home() {
                       {activeSeller.name.trim().charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "1.05rem" }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          color: "#0f172a",
+                          fontSize: "1.05rem"
+                        }}
+                      >
                         {activeSeller.name}
                       </div>
                       <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
                         {activeSeller.email}
                       </div>
                       <div style={{ fontSize: "0.85rem", color: "#475569" }}>
-                        {activeSeller.faculty} • عدد الإعلانات: {sellerProducts.length}
+                        {activeSeller.faculty} — عدد الإعلانات:{" "}
+                        {sellerProducts.length}
                       </div>
                     </div>
                   </div>
@@ -978,7 +1049,7 @@ export default function Home() {
                       className="ut-add-btn"
                       onClick={() => handleOpenChat(selectedProduct)}
                     >
-                      💬 شات مع {activeSeller.name}
+                      شات مع {activeSeller.name}
                     </button>
                   </div>
                 </div>
@@ -986,7 +1057,6 @@ export default function Home() {
                 <h4 style={{ margin: "0 0 10px", color: "#0f172a" }}>
                   إعلانات {activeSeller.name} ({sellerProducts.length})
                 </h4>
-
                 <div style={{ display: "grid", gap: "10px", marginBottom: "18px" }}>
                   {sellerProducts.map((p) => (
                     <div
@@ -1004,7 +1074,13 @@ export default function Home() {
                         background: "#fff"
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "10px"
+                        }}
+                      >
                         <img
                           src={p.image || FALLBACK_IMAGE}
                           alt={p.title}
@@ -1016,13 +1092,24 @@ export default function Home() {
                           }}
                         />
                         <div>
-                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{p.title}</div>
-                          <div style={{ fontSize: "0.85rem", color: "#2563eb", fontWeight: 600 }}>
-                            {p.price} • {p.condition || "حالة جيدة"}
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                            {p.title}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.85rem",
+                              color: "#2563eb",
+                              fontWeight: 600
+                            }}
+                          >
+                            {p.price} — {p.condition || "حالة جيدة"}
                           </div>
                         </div>
                       </div>
-                      <span className="ut-btn-edit" style={{ fontSize: "0.8rem" }}>
+                      <span
+                        className="ut-btn-edit"
+                        style={{ fontSize: "0.8rem" }}
+                      >
                         عرض
                       </span>
                     </div>
@@ -1038,6 +1125,7 @@ export default function Home() {
                   <h4 style={{ margin: "0 0 10px", color: "#0f172a" }}>
                     تقييم {activeSeller.name} ({activeSellerReviews.length})
                   </h4>
+
                   <form
                     onSubmit={handleAddSellerReview}
                     style={{
@@ -1050,12 +1138,23 @@ export default function Home() {
                       marginBottom: "12px"
                     }}
                   >
-                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                      <label style={{ fontSize: "0.88rem", fontWeight: 600 }}>تقييمك:</label>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        alignItems: "center"
+                      }}
+                    >
+                      <label style={{ fontSize: "0.88rem", fontWeight: 600 }}>
+                        تقييمك:
+                      </label>
                       <select
                         value={sellerReviewForm.stars}
                         onChange={(e) =>
-                          setSellerReviewForm({ ...sellerReviewForm, stars: e.target.value })
+                          setSellerReviewForm({
+                            ...sellerReviewForm,
+                            stars: e.target.value
+                          })
                         }
                         style={{
                           padding: "6px 10px",
@@ -1071,14 +1170,18 @@ export default function Home() {
                         <option value="1">1 نجمة (ضعيف)</option>
                       </select>
                     </div>
+
                     <div style={{ display: "flex", gap: "8px" }}>
                       <input
                         type="text"
                         value={sellerReviewForm.comment}
                         onChange={(e) =>
-                          setSellerReviewForm({ ...sellerReviewForm, comment: e.target.value })
+                          setSellerReviewForm({
+                            ...sellerReviewForm,
+                            comment: e.target.value
+                          })
                         }
-                        placeholder={`اكتبي تقييمك عن التعامل مع ${activeSeller.name}...`}
+                        placeholder={`اكتب تقييمك عن التعامل مع ${activeSeller.name}...`}
                         style={{
                           flex: 1,
                           padding: "8px 12px",
@@ -1114,19 +1217,31 @@ export default function Home() {
                             }}
                           >
                             <strong style={{ color: "#0f172a" }}>
-                              {rev.author} • {"★".repeat(rev.stars)}
+                              {rev.author} — {"★".repeat(rev.stars)}
                             </strong>
                             <span>{rev.dateLabel || rev.date || "اليوم"}</span>
                           </div>
-                          <p style={{ margin: 0, color: "#334155", fontSize: "0.92rem" }}>
+                          <p
+                            style={{
+                              margin: 0,
+                              color: "#334155",
+                              fontSize: "0.92rem"
+                            }}
+                          >
                             {rev.comment}
                           </p>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ margin: 0, fontSize: "0.88rem", color: "#64748b" }}>
-                      لا توجد تقييمات لهذا البائع بعد، كوني أول من يقيّمه.
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: "0.88rem",
+                        color: "#64748b"
+                      }}
+                    >
+                      لا توجد تقييمات لهذا البائع بعد، كن أول من يقيمه.
                     </p>
                   )}
                 </div>
@@ -1152,7 +1267,9 @@ export default function Home() {
                   }}
                 >
                   <span>
-                    بخصوص إعلان: <strong>{selectedProduct.title}</strong> ({selectedProduct.price})
+                    بخصوص إعلان:{" "}
+                    <strong>{selectedProduct.title}</strong> (
+                    {selectedProduct.price})
                   </span>
                   <button
                     type="button"
@@ -1194,7 +1311,8 @@ export default function Home() {
                         fontSize: "0.9rem"
                       }}
                     >
-                      ابدئي المحادثة مع <strong>{activeSeller.name}</strong> بخصوص الإعلان.
+                      ابدأ المحادثة مع <strong>{activeSeller.name}</strong> بخصوص
+                      الإعلان.
                     </div>
                   ) : (
                     currentChatMessages.map((msg) => (
@@ -1210,7 +1328,9 @@ export default function Home() {
                           maxWidth: "82%"
                         }}
                       >
-                        <div style={{ fontSize: "0.92rem", lineHeight: 1.5 }}>{msg.text}</div>
+                        <div style={{ fontSize: "0.92rem", lineHeight: 1.5 }}>
+                          {msg.text}
+                        </div>
                         <div
                           style={{
                             fontSize: "0.72rem",
@@ -1235,7 +1355,7 @@ export default function Home() {
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="اكتبي رسالتك هنا..."
+                    placeholder="اكتب رسالتك هنا..."
                     style={{
                       flex: 1,
                       padding: "10px 12px",

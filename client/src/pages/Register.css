@@ -1,0 +1,250 @@
+
+/* UniTrade Register.css - Professional Split Layout & Theme Polish */
+.auth-page {
+  min-height: calc(100vh - 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 18px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(158, 197, 232, 0.36) 0%, transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(212, 168, 67, 0.16) 0%, transparent 45%),
+    linear-gradient(135deg, #e6f0fa 0%, #f3f6fa 55%, #eaf1f8 100%);
+  font-family: var(--font, "Cairo", "Segoe UI", Tahoma, sans-serif);
+}
+
+/* البطاقة الرئيسية */
+.card.auth-card {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 24px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  box-shadow: 0 24px 54px rgba(15, 36, 58, 0.14);
+}
+
+/* العمود الجانبي التعريفي (اللوحة الكحلية) */
+.auth-visual-panel {
+  background: linear-gradient(160deg, #0f243a 0%, #16324f 58%, #234b73 100%);
+  color: #ffffff;
+  padding: 36px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.auth-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(212, 168, 67, 0.45);
+  color: #f6e7be;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.auth-visual-content h2 {
+  margin: 18px 0 10px;
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.auth-visual-content p {
+  margin: 0 0 22px;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #dbeafe;
+}
+
+.auth-perks-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.auth-perks-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.auth-perk-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d4a843;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(212, 168, 67, 0.25);
+}
+
+.auth-visual-footer {
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding-top: 14px;
+  margin-top: 24px;
+}
+
+/* قسم النموذج */
+.auth-form-panel {
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.auth-card header {
+  margin-bottom: 18px;
+}
+
+.auth-card h1 {
+  margin: 0 0 6px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #16324f;
+}
+
+.auth-card .subtitle {
+  margin: 0;
+  font-size: 0.93rem;
+  color: #526378;
+  line-height: 1.55;
+}
+
+/* شبكة الحقول لتقليل الطول الرأسي وإعطاء توازن بصري */
+.auth-form-grid {
+  display: grid;
+  gap: 2px;
+}
+
+/* رسائل النجاح والخطأ */
+.auth-card .success {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.auth-card .field-error {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* صف الموافقة أو تذكر البيانات */
+.login-page .remember-row,
+.auth-page .remember-row,
+.login-page .checkbox-group,
+.auth-page .checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.login-page input[type="checkbox"],
+.auth-page input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: #16324f;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.login-page .remember-row label,
+.auth-page .remember-row label,
+.login-page .checkbox-group label,
+.auth-page .checkbox-group label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #16324f;
+  cursor: pointer;
+}
+
+/* رابط الانتقال لتسجيل الدخول */
+.auth-card .switch {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 0.92rem;
+  color: #526378;
+}
+
+.auth-card .switch a {
+  color: #16324f;
+  font-weight: 800;
+  text-decoration: none;
+  border-bottom: 1.5px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.auth-card .switch a:hover {
+  color: #b88b28;
+  border-bottom-color: #b88b28;
+}
+
+/* التجاوب مع الشاشات المتوسطة والهواتف */
+@media (max-width: 820px) {
+  .card.auth-card {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+
+  .auth-visual-panel {
+    padding: 24px 22px;
+  }
+
+  .auth-visual-content h2 {
+    font-size: 1.35rem;
+    margin-top: 12px;
+  }
+
+  .auth-perks-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .auth-visual-footer {
+    display: none;
+  }
+
+  .auth-form-panel {
+    padding: 26px 22px;
+  }
+}
+
