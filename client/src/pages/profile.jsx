@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
-import "./theme.css";
+import "./profile.css";
 
 const API_BASE = "http://localhost:5000/api";
 
