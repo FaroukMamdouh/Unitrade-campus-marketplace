@@ -30,6 +30,25 @@ export default function Login() {
     setSuccessMsg("");
   };
 
+  const persistUserSession = (userObj, token = "") => {
+    const normalizedEmail = String(userObj?.email || email || "")
+      .toLowerCase()
+      .trim();
+    const normalizedUser = {
+      ...userObj,
+      email: normalizedEmail,
+      name:
+        userObj?.name ||
+        userObj?.fullName ||
+        (normalizedEmail ? normalizedEmail.split("@")[0] : "مستخدم"),
+      role: userObj?.role === "admin" ? "admin" : "user",
+    };
+
+    saveAuthSession(normalizedUser, token);
+    localStorage.setItem("unitrade_user", JSON.stringify(normalizedUser));
+    window.dispatchEvent(new Event("storage"));
+  };
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     resetMessages();
@@ -44,7 +63,10 @@ export default function Login() {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password })
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       });
 
       const data = await res.json();
@@ -52,14 +74,18 @@ export default function Login() {
         throw new Error(data.message || "بيانات الدخول غير صحيحة.");
       }
 
-      saveAuthSession(data.user || { email: email.trim() }, data.token || "");
+      persistUserSession(
+        data.user || { email: email.trim().toLowerCase() },
+        data.token || ""
+      );
       navigate(redirectTo, { replace: true });
     } catch (err) {
       if (err.message === "Failed to fetch") {
-        saveAuthSession({
+        persistUserSession({
           fullName: email.split("@")[0],
-          email: email.trim(),
-          faculty: "كلية الحاسبات والمعلومات"
+          email: email.trim().toLowerCase(),
+          faculty: "كلية الحاسبات والمعلومات",
+          role: "user",
         });
         navigate(redirectTo, { replace: true });
       } else {
@@ -84,7 +110,7 @@ export default function Login() {
       const res = await fetch(`${API_BASE}/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() })
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
 
       const data = await res.json();
@@ -126,10 +152,10 @@ export default function Login() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           code: code.trim(),
-          newPassword
-        })
+          newPassword,
+        }),
       });
 
       const data = await res.json();
@@ -172,21 +198,7 @@ export default function Login() {
 
         {error && <div className="ut-auth-error">{error}</div>}
         {successMsg && (
-          <div
-            style={{
-              background: "#e6f4fa",
-              color: "#16324f",
-              border: "1px solid #89cff0",
-              borderRadius: "12px",
-              padding: "10px 14px",
-              fontSize: "0.86rem",
-              fontWeight: 700,
-              marginBottom: "16px",
-              textAlign: "right"
-            }}
-          >
-            {successMsg}
-          </div>
+          <div className="ut-auth-success">{successMsg}</div>
         )}
 
         {mode === "login" && (
@@ -237,19 +249,10 @@ export default function Login() {
               </label>
               <button
                 type="button"
+                className="ut-forgot-btn"
                 onClick={() => {
                   resetMessages();
                   setMode("requestCode");
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#16324f",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  fontSize: "0.84rem",
-                  textDecoration: "underline"
                 }}
               >
                 نسيت كلمة المرور؟
