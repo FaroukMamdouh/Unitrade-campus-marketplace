@@ -3,9 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import "./theme.css";
 import "./Register.css";
 import { saveAuthSession } from "../utils/unitradeSync";
-
 const API_BASE = "http://localhost:5000/api";
-
 const FACULTIES = [
   "كلية الحاسبات والمعلومات",
   "كلية الهندسة",
@@ -14,10 +12,8 @@ const FACULTIES = [
   "كلية الآداب",
   "كلية الصيدلة / الطب"
 ];
-
 export default function Register() {
   const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -26,11 +22,9 @@ export default function Register() {
     confirmPassword: "",
     acceptedTerms: true
   });
-
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -38,7 +32,6 @@ export default function Register() {
       [name]: type === "checkbox" ? checked : value
     }));
   };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -47,22 +40,18 @@ export default function Register() {
       setError("يرجى إدخال الاسم الكامل والبريد الجامعي.");
       return;
     }
-
     if (formData.password.length < 6) {
       setError("يجب أن تكون كلمة المرور 6 أحرف على الأقل.");
       return;
     }
-
     if (formData.password !== formData.confirmPassword) {
       setError("كلمة المرور وتأكيدها غير متطابقين.");
       return;
     }
-
     if (!formData.acceptedTerms) {
       setError("يرجى الموافقة على قواعد استخدام السوق الجامعي.");
       return;
     }
-
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/auth/register`, {
@@ -75,12 +64,10 @@ export default function Register() {
           password: formData.password
         })
       });
-
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || "تعذر إنشاء الحساب، حاول مرة أخرى.");
       }
-
       saveAuthSession(
         data.user || {
           fullName: formData.fullName.trim(),
@@ -105,20 +92,17 @@ export default function Register() {
       setLoading(false);
     }
   };
-
   return (
     <div className="ut-reg-page">
       <div className="ut-reg-card">
         <div className="ut-reg-header">
-          <div className="ut-reg-badge">🎓 UniTrade Campus</div>
+          <div className="ut-reg-badge"> UniTrade Campus</div>
           <h1 className="ut-reg-title">إنشاء حساب طالب جديد</h1>
           <p className="ut-reg-subtitle">
             سجّل بياناتك الجامعية للبدء في بيع وشراء الكتب والأدوات داخل الحرم الجامعي
           </p>
         </div>
-
         {error && <div className="ut-reg-error">{error}</div>}
-
         <form className="ut-reg-form" onSubmit={handleSubmit}>
           <div className="ut-reg-group">
             <label className="ut-reg-label" htmlFor="reg-fullname">
@@ -135,7 +119,6 @@ export default function Register() {
               required
             />
           </div>
-
           <div className="ut-reg-group">
             <label className="ut-reg-label" htmlFor="reg-email">
               البريد الإلكتروني الجامعي
@@ -151,7 +134,6 @@ export default function Register() {
               required
             />
           </div>
-
           <div className="ut-reg-group">
             <label className="ut-reg-label" htmlFor="reg-faculty">
               الكلية
@@ -170,7 +152,6 @@ export default function Register() {
               ))}
             </select>
           </div>
-
           <div className="ut-reg-grid-2">
             <div className="ut-reg-group">
               <label className="ut-reg-label" htmlFor="reg-password">
@@ -196,7 +177,6 @@ export default function Register() {
                 </button>
               </div>
             </div>
-
             <div className="ut-reg-group">
               <label className="ut-reg-label" htmlFor="reg-confirm">
                 تأكيد كلمة المرور
@@ -213,7 +193,6 @@ export default function Register() {
               />
             </div>
           </div>
-
           <label className="ut-reg-terms">
             <input
               type="checkbox"
@@ -225,12 +204,10 @@ export default function Register() {
               أوافق على الالتزام بقواعد التعامل الآمن واللائحة الطلابية داخل منصة UniTrade.
             </span>
           </label>
-
           <button type="submit" className="ut-reg-submit" disabled={loading}>
             {loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب"}
           </button>
         </form>
-
         <div className="ut-reg-footer">
           <div>
             لديك حساب بالفعل؟{" "}
