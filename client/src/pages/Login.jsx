@@ -1,510 +1,378 @@
 import React, { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import "./theme.css";
 import "./Login.css";
+import { saveAuthSession } from "../utils/unitradeSync";
 
-const API_AUTH = "http://localhost:5000/api/auth";
-
-function readLocalUsers() {
-  try {
-    const raw = localStorage.getItem("unitrade_users");
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalUsers(users) {
-  localStorage.setItem("unitrade_users", JSON.stringify(users));
-}
-
-function findUserLocally(identifier) {
-  const q = identifier.trim().toLowerCase();
-  const users = readLocalUsers();
-  const matched = users.find(
-    (u) =>
-      (u.email && u.email.toLowerCase() === q) ||
-      (u.username && u.username.toLowerCase() === q) ||
-      (u.fullName && u.fullName.toLowerCase() === q)
-  );
-  if (matched) return { user: matched, index: users.indexOf(matched), users };
-
-  try {
-    const current = JSON.parse(localStorage.getItem("unitrade_user") || "null");
-    if (
-      current &&
-      ((current.email && current.email.toLowerCase() === q) ||
-        (current.username && current.username.toLowerCase() === q) ||
-        (current.fullName && current.fullName.toLowerCase() === q))
-    ) {
-      return { user: current, index: -1, users };
-    }
-  } catch {
-    // ignore invalid json
-  }
-
-  return null;
-}
-
-function generateSixDigitCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
+const API_BASE = "http://localhost:5000/api";
 
 export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.redirectTo || "/";
+
+  // "login" | "requestCode" | "verifyAndReset"
+  const [mode, setMode] = useState("login");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [keepLoggedIn, setKeepLoggedIn] = useState(false);
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Forgot Password Modal State
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetStep, setResetStep] = useState("request"); // "request" | "verify"
-  const [recoveryInput, setRecoveryInput] = useState("");
-  const [sentCode, setSentCode] = useState("");
-  const [enteredCode, setEnteredCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [recoveryMsg, setRecoveryMsg] = useState("");
-  const [recoveryErr, setRecoveryErr] = useState("");
-  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const resetMessages = () => {
+    setError("");
+    setSuccessMsg("");
+  };
 
-  function openResetModal(e) {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    setResetOpen(true);
-    setResetStep("request");
-    setRecoveryInput(email.trim());
-    setSentCode("");
-    setEnteredCode("");
-    setNewPassword("");
-    setRecoveryMsg("");
-    setRecoveryErr("");
-  }
+    resetMessages();
 
-  function closeResetModal() {
-    setResetOpen(false);
-    setRecoveryMsg("");
-    setRecoveryErr("");
-  }
-
-  async function handleSendCode(e) {
-    e.preventDefault();
-    setRecoveryMsg("");
-    setRecoveryErr("");
-
-    const identifier = recoveryInput.trim();
-    if (!identifier) {
-      setRecoveryErr("من فضلك أدخل البريد الإلكتروني أو اسم المستخدم المسجل.");
+    if (!email.trim() || !password.trim()) {
+      setError("يرجى إدخال البريد الجامعي وكلمة المرور.");
       return;
     }
 
-    setRecoveryLoading(true);
-    const localMatch = findUserLocally(identifier);
-
+    setLoading(true);
     try {
-      const res = await fetch(`${API_AUTH}/forgot-password`, {
+      const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: identifier })
+        body: JSON.stringify({ email: email.trim(), password })
       });
+
       const data = await res.json();
-
-      if (res.ok) {
-        const code = data.code || generateSixDigitCode();
-        setSentCode(code);
-        setResetStep("verify");
-        setRecoveryMsg(
-          data.message || `تم إرسال رمز التحقق. الرمز التجريبي: ${code}`
-        );
-        setRecoveryLoading(false);
-        return;
+      if (!res.ok) {
+        throw new Error(data.message || "بيانات الدخول غير صحيحة.");
       }
 
-      if (localMatch) {
-        const code = generateSixDigitCode();
-        setSentCode(code);
-        setResetStep("verify");
-        setRecoveryMsg(
-          `رمز التحقق التجريبي: ${code} — أدخله بالأسفل لتعيين كلمة مرور جديدة.`
-        );
+      saveAuthSession(data.user || { email: email.trim() }, data.token || "");
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      if (err.message === "Failed to fetch") {
+        saveAuthSession({
+          fullName: email.split("@")[0],
+          email: email.trim(),
+          faculty: "كلية الحاسبات والمعلومات"
+        });
+        navigate(redirectTo, { replace: true });
       } else {
-        setRecoveryErr(data.message || "الحساب غير موجود.");
+        setError(err.message);
       }
-      setRecoveryLoading(false);
-    } catch {
-      if (localMatch) {
-        const code = generateSixDigitCode();
-        setSentCode(code);
-        setResetStep("verify");
-        setRecoveryMsg(
-          `رمز التحقق التجريبي: ${code} — أدخله بالأسفل لتعيين كلمة مرور جديدة.`
-        );
-      } else {
-        setRecoveryErr("لم يتم العثور على حساب مطابق.");
-      }
-      setRecoveryLoading(false);
+    } finally {
+      setLoading(false);
     }
-  }
+  };
 
-  async function handleConfirmReset(e) {
+  const handleSendCode = async (e) => {
     e.preventDefault();
-    setRecoveryMsg("");
-    setRecoveryErr("");
+    resetMessages();
 
-    const identifier = recoveryInput.trim();
-    const code = enteredCode.trim();
-
-    if (!code) {
-      setRecoveryErr("من فضلك أدخل رمز التحقق المكون من 6 أرقام.");
+    if (!email.trim()) {
+      setError("يرجى إدخال البريد الإلكتروني لإرسال كود التحقق.");
       return;
     }
 
-    if (code !== sentCode) {
-      setRecoveryErr("رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.");
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "تعذر إرسال كود التحقق.");
+      }
+
+      setSuccessMsg(data.message || "تم إرسال الكود إلى بريدك الإلكتروني.");
+      setMode("verifyAndReset");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    resetMessages();
+
+    if (!code.trim() || !newPassword.trim()) {
+      setError("يرجى إدخال كود التحقق وكلمة المرور الجديدة.");
       return;
     }
 
     if (newPassword.length < 6) {
-      setRecoveryErr("يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل.");
+      setError("كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.");
       return;
     }
 
-    setRecoveryLoading(true);
+    if (newPassword !== confirmNewPassword) {
+      setError("كلمة المرور الجديدة وتأكيدها غير متطابقين.");
+      return;
+    }
 
+    setLoading(true);
     try {
-      const res = await fetch(`${API_AUTH}/reset-password`, {
+      const res = await fetch(`${API_BASE}/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: identifier,
-          code,
+          email: email.trim(),
+          code: code.trim(),
           newPassword
         })
       });
+
       const data = await res.json();
-      if (res.ok) {
-        setRecoveryMsg(data.message || "تم تحديث كلمة المرور بنجاح.");
-        setEmail(identifier);
-        setPassword(newPassword);
-        setRecoveryLoading(false);
-        return;
-      }
-    } catch {
-      // Fall back to localStorage update when backend is offline
-    }
-
-    const found = findUserLocally(identifier);
-    if (!found) {
-      setRecoveryErr("الحساب غير موجود.");
-      setRecoveryLoading(false);
-      return;
-    }
-
-    const { user, index, users } = found;
-    const updatedUser = { ...user, password: newPassword };
-    if (index >= 0) {
-      users[index] = updatedUser;
-      writeLocalUsers(users);
-    } else {
-      writeLocalUsers([...users, updatedUser]);
-    }
-
-    try {
-      const activeUser = JSON.parse(
-        localStorage.getItem("unitrade_user") || "null"
-      );
-      if (
-        activeUser &&
-        ((activeUser.email &&
-          user.email &&
-          activeUser.email.toLowerCase() === user.email.toLowerCase()) ||
-          (activeUser.username &&
-            user.username &&
-            activeUser.username.toLowerCase() === user.username.toLowerCase()))
-      ) {
-        localStorage.setItem(
-          "unitrade_user",
-          JSON.stringify({ ...activeUser, password: newPassword })
-        );
-      }
-    } catch {
-      // ignore
-    }
-
-    setRecoveryMsg(
-      "تم التحقق بنجاح! تم تحديث كلمة المرور، يمكنك تسجيل الدخول الآن."
-    );
-    setEmail(user.username || user.email || identifier);
-    setPassword(newPassword);
-    setRecoveryLoading(false);
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setEmailError("");
-    setPasswordError("");
-    setSuccess("");
-
-    const trimmedEmail = email.trim();
-    let hasError = false;
-
-    if (!trimmedEmail) {
-      setEmailError("من فضلك أدخل البريد الإلكتروني أو اسم المستخدم.");
-      hasError = true;
-    } else if (trimmedEmail.includes("@")) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-        setEmailError("من فضلك أدخل بريدًا إلكترونيًا صحيحًا.");
-        hasError = true;
-      }
-    } else if (!/^[a-zA-Z0-9._\s]{3,30}$/.test(trimmedEmail)) {
-      setEmailError(
-        "يجب أن يتكون اسم المستخدم من 3 إلى 30 حرفًا أو رقمًا بالإنجليزية أو نقطة أو شرطة سفلية."
-      );
-      hasError = true;
-    }
-
-    if (!password) {
-      setPasswordError("من فضلك أدخل كلمة المرور.");
-      hasError = true;
-    } else if (password.length < 6) {
-      setPasswordError("يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.");
-      hasError = true;
-    }
-
-    if (hasError) return;
-
-    setLoading(true);
-
-    try {
-      const response = await fetch(`${API_AUTH}/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          email: trimmedEmail,
-          password
-        })
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        setPasswordError(
-          data.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة."
-        );
-        setLoading(false);
-        return;
+      if (!res.ok) {
+        throw new Error(data.message || "فشل تحديث كلمة المرور.");
       }
 
-      localStorage.setItem(
-        "unitrade_user",
-        JSON.stringify(data.user || data)
-      );
-
-      if (keepLoggedIn) {
-        localStorage.setItem("unitrade_keep_logged_in", "true");
-      } else {
-        localStorage.removeItem("unitrade_keep_logged_in");
-      }
-
-      setSuccess(data.message || "تم تسجيل الدخول بنجاح!");
-      setLoading(false);
-      setTimeout(() => {
-        window.location.href = "/profile";
-      }, 800);
-    } catch {
-      const found = findUserLocally(trimmedEmail);
-      if (found && (!found.user.password || found.user.password === password)) {
-        const sessionUser = {
-          ...found.user,
-          username: found.user.username || found.user.fullName || trimmedEmail
-        };
-        localStorage.setItem("unitrade_user", JSON.stringify(sessionUser));
-        if (keepLoggedIn) {
-          localStorage.setItem("unitrade_keep_logged_in", "true");
-        }
-        setSuccess("تم تسجيل الدخول بنجاح (جلسة محلية).");
-        setLoading(false);
-        setTimeout(() => {
-          window.location.href = "/profile";
-        }, 800);
-        return;
-      }
-
-      setPasswordError(
-        "السيرفر على المنفذ 5000 غير متصل، ولم يتم العثور على بيانات مطابقة محليًا."
-      );
+      setSuccessMsg(data.message || "تم تغيير كلمة المرور بنجاح.");
+      setCode("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPassword("");
+      setMode("login");
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className="login-page" dir="rtl">
-      <div className="login-card">
-        <h2 className="login-title">تسجيل الدخول</h2>
-        <p className="login-subtitle">
-          ليس لديك حساب في UniTrade؟ <a href="/register">إنشاء حساب جديد</a>
-        </p>
+    <div className="ut-auth-page">
+      <div className="ut-auth-card">
+        <div className="ut-auth-header">
+          <div className="ut-auth-brand">🎓 UniTrade Campus</div>
+          <h1 className="ut-auth-title">
+            {mode === "login" && "تسجيل الدخول"}
+            {mode === "requestCode" && "نسيت كلمة المرور"}
+            {mode === "verifyAndReset" && "تأكيد الكود وتعيين كلمة جديدة"}
+          </h1>
+          <p className="ut-auth-subtitle">
+            {mode === "login" &&
+              "ادخل بحسابك الجامعي للتواصل مع زملائك وتصفح السوق الطلابي الآمن"}
+            {mode === "requestCode" &&
+              "أدخل بريدك الإلكتروني المسجل لإرسال كود تحقق مكون من 6 أرقام"}
+            {mode === "verifyAndReset" &&
+              `تم إرسال الكود إلى ${email} — أدخل الكود وكلمة المرور الجديدة`}
+          </p>
+        </div>
 
-        {success && <p className="login-success">{success}</p>}
-
-        <form onSubmit={handleSubmit} className="login-form" noValidate>
-          <div className="form-group">
-            <label htmlFor="email">اسم المستخدم أو البريد الإلكتروني</label>
-            <input
-              id="email"
-              type="text"
-              placeholder="أدخل بريدك الإلكتروني أو اسم المستخدم"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            {emailError && <span className="field-error">{emailError}</span>}
-          </div>
-
-          <div className="form-group">
-            <div className="password-header">
-              <label htmlFor="password">كلمة المرور</label>
-              <button
-                type="button"
-                className="toggle-password"
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? "إخفاء" : "إظهار"}
-              </button>
-            </div>
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="أدخل كلمة المرور"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {passwordError && (
-              <span className="field-error">{passwordError}</span>
-            )}
-          </div>
-
-          <div className="checkbox-group">
-            <input
-              id="keepLoggedIn"
-              type="checkbox"
-              checked={keepLoggedIn}
-              onChange={(e) => setKeepLoggedIn(e.target.checked)}
-            />
-            <label htmlFor="keepLoggedIn">إبقاء تسجيل الدخول</label>
-          </div>
-
-          <button type="submit" className="login-btn" disabled={loading}>
-            {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
-          </button>
-
-          <div className="login-links">
-            <a href="#forgot-pass" onClick={openResetModal}>
-              نسيت كلمة المرور؟
-            </a>
-          </div>
-        </form>
-      </div>
-
-      {resetOpen && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            display: "flex",
-            backgroundColor: "rgba(15, 23, 42, 0.55)",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-            zIndex: 1000
-          }}
-          onClick={closeResetModal}
-        >
+        {error && <div className="ut-auth-error">{error}</div>}
+        {successMsg && (
           <div
-            className="login-card"
-            style={{ maxWidth: "400px", width: "100%", margin: 0 }}
-            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#e6f4fa",
+              color: "#16324f",
+              border: "1px solid #89cff0",
+              borderRadius: "12px",
+              padding: "10px 14px",
+              fontSize: "0.86rem",
+              fontWeight: 700,
+              marginBottom: "16px",
+              textAlign: "right"
+            }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "12px"
-              }}
-            >
-              <h3 style={{ margin: 0 }}>إعادة تعيين كلمة المرور</h3>
+            {successMsg}
+          </div>
+        )}
+
+        {mode === "login" && (
+          <form className="ut-auth-form" onSubmit={handleLoginSubmit}>
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="login-email">
+                البريد الإلكتروني الجامعي
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                className="ut-field-input"
+                placeholder="student@eng.uni.edu.eg"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="login-password">
+                كلمة المرور
+              </label>
+              <div className="ut-input-wrapper">
+                <input
+                  id="login-password"
+                  type={showPass ? "text" : "password"}
+                  className="ut-field-input"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="ut-pass-toggle"
+                  onClick={() => setShowPass((prev) => !prev)}
+                >
+                  {showPass ? "إخفاء" : "إظهار"}
+                </button>
+              </div>
+            </div>
+
+            <div className="ut-auth-options">
+              <label className="ut-remember-label">
+                <input type="checkbox" defaultChecked />
+                <span>تذكرني على هذا الجهاز</span>
+              </label>
               <button
                 type="button"
+                onClick={() => {
+                  resetMessages();
+                  setMode("requestCode");
+                }}
                 style={{
                   background: "none",
                   border: "none",
-                  fontSize: "1.2rem",
-                  cursor: "pointer"
+                  color: "#16324f",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  fontSize: "0.84rem",
+                  textDecoration: "underline"
                 }}
-                onClick={closeResetModal}
               >
-                ✕
+                نسيت كلمة المرور؟
               </button>
             </div>
 
-            {recoveryMsg && <p className="login-success">{recoveryMsg}</p>}
-            {recoveryErr && <p className="field-error">{recoveryErr}</p>}
+            <button type="submit" className="ut-auth-btn" disabled={loading}>
+              {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
+            </button>
+          </form>
+        )}
 
-            {resetStep === "request" ? (
-              <form onSubmit={handleSendCode} className="login-form">
-                <div className="form-group">
-                  <label>البريد الإلكتروني أو اسم المستخدم المسجل</label>
-                  <input
-                    type="text"
-                    value={recoveryInput}
-                    onChange={(e) => setRecoveryInput(e.target.value)}
-                    placeholder="أدخل بريدك الإلكتروني أو اسم المستخدم"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="login-btn"
-                  disabled={recoveryLoading}
-                >
-                  {recoveryLoading ? "جاري إرسال الرمز..." : "إرسال رمز التحقق"}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleConfirmReset} className="login-form">
-                <div className="form-group">
-                  <label>رمز التحقق (6 أرقام)</label>
-                  <input
-                    type="text"
-                    value={enteredCode}
-                    onChange={(e) => setEnteredCode(e.target.value)}
-                    placeholder="أدخل الرمز المكون من 6 أرقام"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>كلمة المرور الجديدة</label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="أدخل كلمة مرور جديدة (6 أحرف على الأقل)"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="login-btn"
-                  disabled={recoveryLoading}
-                >
-                  {recoveryLoading
-                    ? "جاري التحديث..."
-                    : "تأكيد وتحديث كلمة المرور"}
-                </button>
-              </form>
-            )}
+        {mode === "requestCode" && (
+          <form className="ut-auth-form" onSubmit={handleSendCode}>
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="forgot-email">
+                البريد الإلكتروني
+              </label>
+              <input
+                id="forgot-email"
+                type="email"
+                className="ut-field-input"
+                placeholder="student@eng.uni.edu.eg"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <button type="submit" className="ut-auth-btn" disabled={loading}>
+              {loading ? "جاري إرسال الكود..." : "إرسال كود التحقق"}
+            </button>
+
+            <button
+              type="button"
+              className="ut-auth-secondary-btn"
+              onClick={() => {
+                resetMessages();
+                setMode("login");
+              }}
+            >
+              العودة إلى تسجيل الدخول
+            </button>
+          </form>
+        )}
+
+        {mode === "verifyAndReset" && (
+          <form className="ut-auth-form" onSubmit={handleResetPassword}>
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="reset-code">
+                كود التحقق (6 أرقام)
+              </label>
+              <input
+                id="reset-code"
+                type="text"
+                maxLength={6}
+                className="ut-field-input"
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="new-password">
+                كلمة المرور الجديدة
+              </label>
+              <input
+                id="new-password"
+                type={showPass ? "text" : "password"}
+                className="ut-field-input"
+                placeholder="6 أحرف على الأقل"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="ut-field-group">
+              <label className="ut-field-label" htmlFor="confirm-new-password">
+                تأكيد كلمة المرور الجديدة
+              </label>
+              <input
+                id="confirm-new-password"
+                type={showPass ? "text" : "password"}
+                className="ut-field-input"
+                placeholder="أعد كتابة كلمة المرور الجديدة"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <button type="submit" className="ut-auth-btn" disabled={loading}>
+              {loading ? "جاري التحديث..." : "تأكيد وحفظ كلمة المرور"}
+            </button>
+
+            <button
+              type="button"
+              className="ut-auth-secondary-btn"
+              onClick={() => {
+                resetMessages();
+                setMode("requestCode");
+              }}
+            >
+              إعادة إرسال الكود
+            </button>
+          </form>
+        )}
+
+        <div className="ut-auth-footer">
+          <div>
+            ليس لديك حساب بعد؟{" "}
+            <Link to="/register" className="ut-auth-link">
+              إنشاء حساب جديد
+            </Link>
           </div>
+          <Link to="/" className="ut-back-home-link">
+            ← العودة إلى الصفحة الرئيسية
+          </Link>
         </div>
-      )}
+      </div>
     </div>
   );
 }
