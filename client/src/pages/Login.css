@@ -1,378 +1,323 @@
-import React, { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import "./theme.css";
-import "./Login.css";
-import { saveAuthSession } from "../utils/unitradeSync";
+/* UniTrade - Login Page Styles (RTL + Baby Blue & Navy Theme) */
 
-const API_BASE = "http://localhost:5000/api";
+:root {
+  --ut-navy: #16324f;
+  --ut-navy-hover: #234b73;
+  --ut-baby-blue: #89cff0;
+  --ut-baby-blue-light: #e6f4fa;
+  --ut-baby-blue-border: #b8e2f8;
+  --ut-gold: #d4a843;
+  --ut-text-dark: #162230;
+  --ut-text-muted: #5b6b7c;
+  --ut-surface: #ffffff;
+  --ut-danger: #c62828;
+  --ut-danger-bg: #ffebee;
+}
 
-export default function Login() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const redirectTo = location.state?.redirectTo || "/";
+.ut-auth-page {
+  min-height: 100vh;
+  direction: rtl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  background: radial-gradient(
+      circle at top right,
+      rgba(137, 207, 240, 0.38),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at bottom left,
+      rgba(22, 50, 79, 0.1),
+      transparent 52%
+    ),
+    linear-gradient(135deg, #f0f8fc 0%, #e6f4fa 50%, #f8fbfd 100%);
+}
 
-  // "login" | "requestCode" | "verifyAndReset"
-  const [mode, setMode] = useState("login");
+/* البطاقة الرئيسية لتسجيل الدخول */
+.ut-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--ut-surface);
+  border: 1.5px solid var(--ut-baby-blue-border);
+  border-radius: 22px;
+  padding: 36px 32px 30px;
+  box-shadow: 0 20px 45px rgba(22, 50, 79, 0.1),
+    0 4px 14px rgba(137, 207, 240, 0.25);
+  position: relative;
+  overflow: hidden;
+  animation: utFadeUp 0.35s ease-out;
+}
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmNewPassword, setConfirmNewPassword] = useState("");
-
-  const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const resetMessages = () => {
-    setError("");
-    setSuccessMsg("");
-  };
-
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-    resetMessages();
-
-    if (!email.trim() || !password.trim()) {
-      setError("يرجى إدخال البريد الجامعي وكلمة المرور.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "بيانات الدخول غير صحيحة.");
-      }
-
-      saveAuthSession(data.user || { email: email.trim() }, data.token || "");
-      navigate(redirectTo, { replace: true });
-    } catch (err) {
-      if (err.message === "Failed to fetch") {
-        saveAuthSession({
-          fullName: email.split("@")[0],
-          email: email.trim(),
-          faculty: "كلية الحاسبات والمعلومات"
-        });
-        navigate(redirectTo, { replace: true });
-      } else {
-        setError(err.message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSendCode = async (e) => {
-    e.preventDefault();
-    resetMessages();
-
-    if (!email.trim()) {
-      setError("يرجى إدخال البريد الإلكتروني لإرسال كود التحقق.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/auth/forgot-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "تعذر إرسال كود التحقق.");
-      }
-
-      setSuccessMsg(data.message || "تم إرسال الكود إلى بريدك الإلكتروني.");
-      setMode("verifyAndReset");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
-    resetMessages();
-
-    if (!code.trim() || !newPassword.trim()) {
-      setError("يرجى إدخال كود التحقق وكلمة المرور الجديدة.");
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      setError("كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.");
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setError("كلمة المرور الجديدة وتأكيدها غير متطابقين.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/auth/reset-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.trim(),
-          code: code.trim(),
-          newPassword
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "فشل تحديث كلمة المرور.");
-      }
-
-      setSuccessMsg(data.message || "تم تغيير كلمة المرور بنجاح.");
-      setCode("");
-      setNewPassword("");
-      setConfirmNewPassword("");
-      setPassword("");
-      setMode("login");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="ut-auth-page">
-      <div className="ut-auth-card">
-        <div className="ut-auth-header">
-          <div className="ut-auth-brand">🎓 UniTrade Campus</div>
-          <h1 className="ut-auth-title">
-            {mode === "login" && "تسجيل الدخول"}
-            {mode === "requestCode" && "نسيت كلمة المرور"}
-            {mode === "verifyAndReset" && "تأكيد الكود وتعيين كلمة جديدة"}
-          </h1>
-          <p className="ut-auth-subtitle">
-            {mode === "login" &&
-              "ادخل بحسابك الجامعي للتواصل مع زملائك وتصفح السوق الطلابي الآمن"}
-            {mode === "requestCode" &&
-              "أدخل بريدك الإلكتروني المسجل لإرسال كود تحقق مكون من 6 أرقام"}
-            {mode === "verifyAndReset" &&
-              `تم إرسال الكود إلى ${email} — أدخل الكود وكلمة المرور الجديدة`}
-          </p>
-        </div>
-
-        {error && <div className="ut-auth-error">{error}</div>}
-        {successMsg && (
-          <div
-            style={{
-              background: "#e6f4fa",
-              color: "#16324f",
-              border: "1px solid #89cff0",
-              borderRadius: "12px",
-              padding: "10px 14px",
-              fontSize: "0.86rem",
-              fontWeight: 700,
-              marginBottom: "16px",
-              textAlign: "right"
-            }}
-          >
-            {successMsg}
-          </div>
-        )}
-
-        {mode === "login" && (
-          <form className="ut-auth-form" onSubmit={handleLoginSubmit}>
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="login-email">
-                البريد الإلكتروني الجامعي
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                className="ut-field-input"
-                placeholder="student@eng.uni.edu.eg"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="login-password">
-                كلمة المرور
-              </label>
-              <div className="ut-input-wrapper">
-                <input
-                  id="login-password"
-                  type={showPass ? "text" : "password"}
-                  className="ut-field-input"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="ut-pass-toggle"
-                  onClick={() => setShowPass((prev) => !prev)}
-                >
-                  {showPass ? "إخفاء" : "إظهار"}
-                </button>
-              </div>
-            </div>
-
-            <div className="ut-auth-options">
-              <label className="ut-remember-label">
-                <input type="checkbox" defaultChecked />
-                <span>تذكرني على هذا الجهاز</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  resetMessages();
-                  setMode("requestCode");
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#16324f",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  fontSize: "0.84rem",
-                  textDecoration: "underline"
-                }}
-              >
-                نسيت كلمة المرور؟
-              </button>
-            </div>
-
-            <button type="submit" className="ut-auth-btn" disabled={loading}>
-              {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
-            </button>
-          </form>
-        )}
-
-        {mode === "requestCode" && (
-          <form className="ut-auth-form" onSubmit={handleSendCode}>
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="forgot-email">
-                البريد الإلكتروني
-              </label>
-              <input
-                id="forgot-email"
-                type="email"
-                className="ut-field-input"
-                placeholder="student@eng.uni.edu.eg"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <button type="submit" className="ut-auth-btn" disabled={loading}>
-              {loading ? "جاري إرسال الكود..." : "إرسال كود التحقق"}
-            </button>
-
-            <button
-              type="button"
-              className="ut-auth-secondary-btn"
-              onClick={() => {
-                resetMessages();
-                setMode("login");
-              }}
-            >
-              العودة إلى تسجيل الدخول
-            </button>
-          </form>
-        )}
-
-        {mode === "verifyAndReset" && (
-          <form className="ut-auth-form" onSubmit={handleResetPassword}>
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="reset-code">
-                كود التحقق (6 أرقام)
-              </label>
-              <input
-                id="reset-code"
-                type="text"
-                maxLength={6}
-                className="ut-field-input"
-                placeholder="123456"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="new-password">
-                كلمة المرور الجديدة
-              </label>
-              <input
-                id="new-password"
-                type={showPass ? "text" : "password"}
-                className="ut-field-input"
-                placeholder="6 أحرف على الأقل"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="ut-field-group">
-              <label className="ut-field-label" htmlFor="confirm-new-password">
-                تأكيد كلمة المرور الجديدة
-              </label>
-              <input
-                id="confirm-new-password"
-                type={showPass ? "text" : "password"}
-                className="ut-field-input"
-                placeholder="أعد كتابة كلمة المرور الجديدة"
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <button type="submit" className="ut-auth-btn" disabled={loading}>
-              {loading ? "جاري التحديث..." : "تأكيد وحفظ كلمة المرور"}
-            </button>
-
-            <button
-              type="button"
-              className="ut-auth-secondary-btn"
-              onClick={() => {
-                resetMessages();
-                setMode("requestCode");
-              }}
-            >
-              إعادة إرسال الكود
-            </button>
-          </form>
-        )}
-
-        <div className="ut-auth-footer">
-          <div>
-            ليس لديك حساب بعد؟{" "}
-            <Link to="/register" className="ut-auth-link">
-              إنشاء حساب جديد
-            </Link>
-          </div>
-          <Link to="/" className="ut-back-home-link">
-            ← العودة إلى الصفحة الرئيسية
-          </Link>
-        </div>
-      </div>
-    </div>
+/* شريط علوي زخرفي يجمع ألوان الهوية */
+.ut-auth-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--ut-navy) 0%,
+    var(--ut-baby-blue) 60%,
+    var(--ut-gold) 100%
   );
+}
+
+@keyframes utFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* الشعار والعنوان */
+.ut-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ut-baby-blue-light);
+  color: var(--ut-navy);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.ut-auth-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.ut-auth-title {
+  margin: 0 0 6px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--ut-navy);
+}
+
+.ut-auth-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ut-text-muted);
+  line-height: 1.6;
+}
+
+/* رسالة الخطأ */
+.ut-auth-error {
+  background: var(--ut-danger-bg);
+  color: var(--ut-danger);
+  border: 1px solid #ffcdd2;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  text-align: right;
+}
+
+/* حقول الإدخال */
+.ut-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ut-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ut-field-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ut-text-dark);
+}
+
+.ut-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ut-field-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #d5e3ee;
+  background: #f9fcfe;
+  color: var(--ut-text-dark);
+  font-family: inherit;
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.ut-field-input::placeholder {
+  color: #94a3b8;
+  font-size: 0.86rem;
+}
+
+.ut-field-input:focus {
+  background: #ffffff;
+  border-color: var(--ut-baby-blue);
+  box-shadow: 0 0 0 4px rgba(137, 207, 240, 0.28);
+}
+
+/* زر إظهار/إخفاء كلمة المرور */
+.ut-pass-toggle {
+  position: absolute;
+  left: 12px;
+  background: none;
+  border: none;
+  color: var(--ut-text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.ut-pass-toggle:hover {
+  color: var(--ut-navy);
+  background: var(--ut-baby-blue-light);
+}
+
+/* خيارات إضافية أسفل الحقول */
+.ut-auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--ut-text-muted);
+  margin-top: -4px;
+}
+
+.ut-remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ut-remember-label input[type="checkbox"] {
+  accent-color: var(--ut-navy);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* زر تسجيل الدخول الأساسي */
+.ut-auth-btn {
+  width: 100%;
+  padding: 13px 18px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--ut-navy) 0%, #234b73 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(22, 50, 79, 0.22);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.ut-auth-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(22, 50, 79, 0.28);
+  filter: brightness(1.05);
+}
+
+.ut-auth-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ut-auth-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* زر ثانوي بلون بيبي بلو للدخول السريع / التجريبي أو العودة */
+.ut-auth-secondary-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ut-baby-blue);
+  background: var(--ut-baby-blue-light);
+  color: var(--ut-navy);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.ut-auth-secondary-btn:hover {
+  background: #d5eef9;
+  transform: translateY(-1px);
+}
+
+/* تذييل البطاقة والروابط */
+.ut-auth-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #edf3f8;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ut-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ut-auth-link {
+  color: var(--ut-navy);
+  font-weight: 800;
+  text-decoration: none;
+  border-bottom: 2px solid var(--ut-baby-blue);
+  padding-bottom: 1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.ut-auth-link:hover {
+  color: #2b7bb9;
+  border-color: var(--ut-navy);
+}
+
+.ut-back-home-link {
+  font-size: 0.84rem;
+  color: var(--ut-text-muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ut-back-home-link:hover {
+  color: var(--ut-navy);
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .ut-auth-card {
+    padding: 28px 20px 24px;
+    border-radius: 18px;
+  }
+
+  .ut-auth-title {
+    font-size: 1.4rem;
+  }
 }
