@@ -1,225 +1,221 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./theme.css";
+import Navbar from "../components/Navbar";
+import Input from "../components/Input";
+import Button from "../components/Button";
+import { validateRegister } from "../utils/validators";
+import { useStore } from "../context/StoreContext";
 import "./Register.css";
-import { saveAuthSession } from "../utils/unitradeSync";
-const API_BASE = "http://localhost:5000/api";
-const FACULTIES = [
-  "كلية الحاسبات والمعلومات",
-  "كلية الهندسة",
-  "كلية العلوم",
-  "كلية التجارة",
-  "كلية الآداب",
-  "كلية الصيدلة / الطب"
-];
+
+const initialValues = {
+  fullName: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  role: "student",
+};
+
 export default function Register() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    faculty: FACULTIES[0],
-    password: "",
-    confirmPassword: "",
-    acceptedTerms: true
-  });
-  const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState("");
+  const { setUser, apiUrl, showToast } = useStore();
+  const [values, setValues] = useState(initialValues);
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [serverSuccess, setServerSuccess] = useState("");
+
+  const errors = validateRegister(values);
+  const visibleError = (name) =>
+    touched[name] || submitted ? errors[name] : "";
+
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value
-    }));
+    const { name, value } = e.target;
+    setServerError("");
+    setValues((prev) => ({ ...prev, [name]: value }));
   };
+
+  const handleBlur = (e) => {
+    setTouched((prev) => ({ ...prev, [e.target.name]: true }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setSubmitted(true);
+    setServerError("");
+    setServerSuccess("");
 
-    if (!formData.fullName.trim() || !formData.email.trim()) {
-      setError("يرجى إدخال الاسم الكامل والبريد الجامعي.");
-      return;
-    }
-    if (formData.password.length < 6) {
-      setError("يجب أن تكون كلمة المرور 6 أحرف على الأقل.");
-      return;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      setError("كلمة المرور وتأكيدها غير متطابقين.");
-      return;
-    }
-    if (!formData.acceptedTerms) {
-      setError("يرجى الموافقة على قواعد استخدام السوق الجامعي.");
-      return;
-    }
+    if (Object.keys(errors).length > 0) return;
+
+    const cleanFullName = values.fullName.trim();
+    const cleanEmail = values.email.trim();
+
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/auth/register`, {
+      const response = await fetch(`${apiUrl}/api/auth/register`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-          faculty: formData.faculty,
-          password: formData.password
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "تعذر إنشاء الحساب، حاول مرة أخرى.");
-      }
-      saveAuthSession(
-        data.user || {
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-          faculty: formData.faculty
+        headers: {
+          "Content-Type": "application/json",
         },
-        data.token || ""
-      );
-      navigate("/", { replace: true });
-    } catch (err) {
-      if (err.message === "Failed to fetch") {
-        saveAuthSession({
-          fullName: formData.fullName.trim(),
-          email: formData.email.trim(),
-          faculty: formData.faculty
-        });
-        navigate("/", { replace: true });
-      } else {
-        setError(err.message);
+        body: JSON.stringify({
+          fullName: cleanFullName,
+          name: cleanFullName,
+          email: cleanEmail,
+          password: values.password,
+          role: values.role,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setServerError(data.message || "تعذر إنشاء الحساب، تأكد من البيانات.");
+        setLoading(false);
+        return;
       }
-    } finally {
+
+      const userToSave = data.user || {
+        name: cleanFullName,
+        fullName: cleanFullName,
+        email: cleanEmail,
+        role: values.role,
+        cart: [],
+      };
+
+      setUser(userToSave);
+      showToast("تم إنشاء حسابك في UniTrade بنجاح ✓", "success");
+      setServerSuccess(data.message || "تم إنشاء حسابك بنجاح ✔ جاري تحويلك...");
+      setLoading(false);
+      navigate("/profile");
+    } catch (err) {
+      setServerError(
+        "تعذر الاتصال بالسيرفر. تأكد أن الـ backend شغال على المنفذ 5000."
+      );
       setLoading(false);
     }
   };
+
   return (
-    <div className="ut-reg-page">
-      <div className="ut-reg-card">
-        <div className="ut-reg-header">
-          <div className="ut-reg-badge"> UniTrade Campus</div>
-          <h1 className="ut-reg-title">إنشاء حساب طالب جديد</h1>
-          <p className="ut-reg-subtitle">
-            سجّل بياناتك الجامعية للبدء في بيع وشراء الكتب والأدوات داخل الحرم الجامعي
-          </p>
-        </div>
-        {error && <div className="ut-reg-error">{error}</div>}
-        <form className="ut-reg-form" onSubmit={handleSubmit}>
-          <div className="ut-reg-group">
-            <label className="ut-reg-label" htmlFor="reg-fullname">
-              الاسم الكامل
-            </label>
-            <input
-              id="reg-fullname"
+    <div className="ut-page" dir="rtl">
+      <Navbar />
+      <main className="ut-container ut-section" style={{ maxWidth: "480px" }}>
+        <section className="ut-card" style={{ padding: "28px" }}>
+          <header style={{ marginBottom: 18 }}>
+            <h1 style={{ margin: "0 0 6px", fontSize: "1.6rem", fontWeight: 800 }}>
+              أنشئ حسابك في UniTrade
+            </h1>
+            <p className="ut-muted" style={{ margin: 0, fontSize: "0.95rem" }}>
+              بِع واشترِ الكتب والأجهزة والأدوات مع زملائك الطلاب.
+            </p>
+          </header>
+
+          {serverSuccess && (
+            <div
+              className="ut-status ut-status--approved"
+              role="status"
+              style={{ marginBottom: 14, padding: 10 }}
+            >
+              {serverSuccess}
+            </div>
+          )}
+
+          {serverError && (
+            <div
+              className="ut-status ut-status--rejected"
+              role="alert"
+              style={{ marginBottom: 14, padding: 10 }}
+            >
+              {serverError}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 12 }}>
+            <Input
+              label="الاسم بالكامل"
               name="fullName"
-              type="text"
-              className="ut-reg-input"
-              placeholder="مثال: فاروق ممدوح"
-              value={formData.fullName}
+              value={values.fullName}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              error={visibleError("fullName")}
+              placeholder="اسم الطالب"
+              autoComplete="name"
             />
-          </div>
-          <div className="ut-reg-group">
-            <label className="ut-reg-label" htmlFor="reg-email">
-              البريد الإلكتروني الجامعي
-            </label>
-            <input
-              id="reg-email"
+
+            <Input
+              label="البريد الإلكتروني"
               name="email"
               type="email"
-              className="ut-reg-input"
-              placeholder="student@uni.edu.eg"
-              value={formData.email}
+              value={values.email}
               onChange={handleChange}
-              required
+              onBlur={handleBlur}
+              error={visibleError("email")}
+              placeholder="name@example.com"
+              autoComplete="email"
             />
-          </div>
-          <div className="ut-reg-group">
-            <label className="ut-reg-label" htmlFor="reg-faculty">
-              الكلية
-            </label>
-            <select
-              id="reg-faculty"
-              name="faculty"
-              className="ut-reg-select"
-              value={formData.faculty}
-              onChange={handleChange}
-            >
-              {FACULTIES.map((fac) => (
-                <option key={fac} value={fac}>
-                  {fac}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="ut-reg-grid-2">
-            <div className="ut-reg-group">
-              <label className="ut-reg-label" htmlFor="reg-password">
-                كلمة المرور
+
+            <div>
+              <label
+                htmlFor="role"
+                style={{ display: "block", fontWeight: 700, marginBottom: 6 }}
+              >
+                نوع الحساب
               </label>
-              <div className="ut-reg-input-wrap">
-                <input
-                  id="reg-password"
-                  name="password"
-                  type={showPass ? "text" : "password"}
-                  className="ut-reg-input"
-                  placeholder="6 أحرف على الأقل"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required
-                />
-                <button
-                  type="button"
-                  className="ut-reg-pass-btn"
-                  onClick={() => setShowPass((prev) => !prev)}
-                >
-                  {showPass ? "إخفاء" : "إظهار"}
-                </button>
-              </div>
-            </div>
-            <div className="ut-reg-group">
-              <label className="ut-reg-label" htmlFor="reg-confirm">
-                تأكيد كلمة المرور
-              </label>
-              <input
-                id="reg-confirm"
-                name="confirmPassword"
-                type={showPass ? "text" : "password"}
-                className="ut-reg-input"
-                placeholder="أعد كتابة كلمة المرور"
-                value={formData.confirmPassword}
+              <select
+                id="role"
+                name="role"
+                value={values.role}
                 onChange={handleChange}
-                required
-              />
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid #cbd5e1",
+                  fontFamily: "inherit",
+                  background: "#ffffff",
+                }}
+              >
+                <option value="student">طالب (مشتري وبائع)</option>
+                <option value="seller">بائع جامعي</option>
+              </select>
             </div>
-          </div>
-          <label className="ut-reg-terms">
-            <input
-              type="checkbox"
-              name="acceptedTerms"
-              checked={formData.acceptedTerms}
+
+            <Input
+              label="كلمة المرور"
+              name="password"
+              type="password"
+              value={values.password}
               onChange={handleChange}
+              onBlur={handleBlur}
+              error={visibleError("password")}
+              placeholder="8 أحرف على الأقل وفيها رقم"
+              autoComplete="new-password"
             />
-            <span>
-              أوافق على الالتزام بقواعد التعامل الآمن واللائحة الطلابية داخل منصة UniTrade.
-            </span>
-          </label>
-          <button type="submit" className="ut-reg-submit" disabled={loading}>
-            {loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب"}
-          </button>
-        </form>
-        <div className="ut-reg-footer">
-          <div>
-            لديك حساب بالفعل؟{" "}
-            <Link to="/login" className="ut-reg-link">
-              تسجيل الدخول
+
+            <Input
+              label="تأكيد كلمة المرور"
+              name="confirmPassword"
+              type="password"
+              value={values.confirmPassword}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={visibleError("confirmPassword")}
+              placeholder="أعد كتابة كلمة المرور"
+              autoComplete="new-password"
+            />
+
+            <Button type="submit" disabled={loading}>
+              {loading ? "جاري إنشاء الحساب..." : "إنشاء الحساب"}
+            </Button>
+          </form>
+
+          <p style={{ marginTop: 16, marginBottom: 0, textAlign: "center" }}>
+            عندك حساب بالفعل؟{" "}
+            <Link to="/login" style={{ fontWeight: 700, color: "#b45309" }}>
+              سجّل الدخول
             </Link>
-          </div>
-          <Link to="/" className="ut-reg-back">
-            ← العودة إلى الصفحة الرئيسية
-          </Link>
-        </div>
-      </div>
+          </p>
+        </section>
+      </main>
     </div>
   );
 }
